@@ -28,6 +28,12 @@ Moving the iframe to a real cross-origin domain (`apps.agex.studio`) resolves al
 4. This page validates the message's origin against an allowlist (`agex.studio` for prod, `localhost:5173` for dev), mints a `blob:` URL for each asset and puts it in place of its token, then replaces its document with the HTML via `document.open()` / `document.write()` / `document.close()`. The blob URLs belong to this window, which `document.open()` keeps, so they serve the app.
 5. The app's injected scripts (query bridge, storage shim, control bridge — added by the studio's `buildAppPage`) use `window.__AGEX_PARENT_ORIGIN` (set by this page) to target `postMessage`s back to `agex.studio` specifically rather than `*`.
 
+## Offline
+
+`/installed/v1/` is the same host, with the same protocol, for a browser with no connection. Loading it installs a service worker (`worker.js`, scoped to that path) that serves the page from then on. The page is one function in `host.js`: `index.html` runs it from the network, and the worker imports it, so the browser keeps it with the worker. It is never put in CacheStorage, which any app on this origin could write.
+
+The worker answers only for that page. What an app loads itself goes to the network. A change to `host.js` or `worker.js` reaches a browser the next time it opens a preview online, and is used from the preview after that. Keep the page's allowlist in step with `index.html`'s.
+
 ## Local development
 
 If you're working on the studio against a local apps origin:
